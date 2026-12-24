@@ -136,7 +136,7 @@
       return;
     }
     if (proxyState.ok) {
-      node.textContent = `Ready${proxyState.url ? ` · ${proxyState.url}` : ""}`;
+      node.textContent = `Proxy ready · Check sign-in inside Home Assistant${proxyState.url ? ` · ${proxyState.url}` : ""}`;
       node.className = "ok";
       return;
     }
@@ -338,7 +338,10 @@
   }
 
   function bind() {
-    $("refresh").onclick = load;
+    $("refresh").onclick = () => {
+      loadProxy(true);
+      if ($("optional").open) load();
+    };
     $("saveTokens").onclick = saveTokens;
     $("clearTokens").onclick = clearTokens;
     $("integrate").onclick = integrate;
@@ -376,9 +379,14 @@
   window.addEventListener("resize", reportHeight);
   requestAnimationFrame(reportHeight);
 
-  window.orqella.ready(() => {
+  window.orqella.ready((ctx) => {
+    $("target").textContent = `Connecting from ${ctx.node?.name || "this machine"}`;
+    $("optional").before($("dashboardProxy"));
+    $("proxyUrl").value = ctx.config?.ha_url || "";
+    $("optional").ontoggle = () => {
+      if ($("optional").open) load();
+    };
     bind();
-    load();
     loadProxy();
   });
 })();

@@ -35,33 +35,41 @@
     const mount = "homeassistant";
     const node = context.node?.id || "local";
     try {
-      const status = await backend("/api/status");
-      lastStatus = status;
-      const ha = status.ha || {};
-      if (ha.version) {
-        $("detail").textContent = `Home Assistant ${ha.version}${ha.location_name ? ` · ${ha.location_name}` : ""}`;
+      // An existing mount is sufficient. Voice, API tokens and the optional
+      // integration helper are independent of dashboard sign-in.
+      const machine = context.node?.name || "this machine";
+      const grants = context.module?.granted_permissions;
+      if (grants && !grants.includes("node.proxy:homeassistant")) {
+        showError("Dashboard access is off", `Review the Home Assistant proxy permission on ${machine} in Settings → Apps.`);
+        return;
       }
       let proxy;
       try {
         proxy = await window.orqella.call("proxy.status", { mount, node });
       } catch (error) {
+        lastStatus = grants && !grants.includes("backend") ? null : await backend("/api/status").catch(() => null);
         showError(
-          "Home Assistant proxy is not configured",
-          `Save the dashboard proxy for ${ha.url || "Home Assistant"} once; Orqella will not ask again.`,
-          status.proxy_example || "",
-          true,
+          "Check the Home Assistant dashboard proxy",
+          `Could not verify the mount on ${machine}. Check Settings → Apps → Home Assistant. ${error.message || ""}`,
+          lastStatus?.proxy_example || "",
+          !grants || grants.includes("node.proxy.manage:homeassistant"),
         );
         return;
       }
       if (!proxy?.ok) {
         showError(
           "Home Assistant is not reachable",
-          proxy?.error || `No response from ${ha.url || "Home Assistant"}.`,
-          status.proxy_example || "",
-          true,
+          `Proxy on ${machine}: ${proxy?.error || "No response from Home Assistant."} Check the address and service there.`,
+          "",
+          !grants || grants.includes("node.proxy.manage:homeassistant"),
         );
         return;
       }
+      if (grants && !grants.includes("app.open")) {
+        showError("Dashboard is reachable", `Review Open app access on ${machine} in Settings → Apps.`);
+        return;
+      }
+      $("detail").textContent = `Reachable from ${machine}. Sign in inside Home Assistant if asked.`;
       const configured = String(context.config?.dashboard_path || "/lovelace/0").trim();
       const path = configured.startsWith("/") ? configured : `/${configured}`;
       const result = await window.orqella.call("app.open", {
@@ -74,7 +82,7 @@
       }
       opened = true;
       $("title").textContent = "Home Assistant is open";
-      $("detail").textContent = "Use the app surface above. Return here to reopen it.";
+      $("detail").textContent = `Opened from ${machine}. Check your sign-in inside Home Assistant. Voice setup is optional.`;
     } catch (error) {
       showError(
         "Could not open Home Assistant",
@@ -91,7 +99,7 @@
     if (!base) {
       showError(
         "Home Assistant URL is missing",
-        "Set the Home Assistant URL in Settings → Modules → Home Assistant, then try again.",
+        "Set the Home Assistant URL in Settings → Apps → Home Assistant, then try again.",
         lastStatus?.proxy_example || "",
         false,
       );
@@ -114,10 +122,10 @@
       busy = false;
       const text = String(error?.message || error);
       const hint = /permission/i.test(text)
-        ? "Approve 'node.proxy.manage:homeassistant' in Settings → Modules, then try again."
+        ? "Review 'node.proxy.manage:homeassistant' in Settings → Apps, then try again."
         : /unknown module API method/i.test(text)
           ? "This Orqella version does not support in-app proxy setup; use the manual mount below."
-          : "Open Settings → Modules → Home Assistant → Settings to save it there.";
+          : "Open Settings → Apps → Home Assistant → Settings to save it there.";
       showError(
         "Could not configure the dashboard proxy",
         `${text} ${hint}`,

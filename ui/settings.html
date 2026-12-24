@@ -13,14 +13,17 @@
     <header class="settings-head">
       <div>
         <p class="eyebrow">Home Assistant</p>
-        <h1>Connection & Voice Assistant</h1>
-        <p class="muted" id="summary">Checking Home Assistant…</p>
+        <h1>Open dashboard</h1>
+        <p class="muted" id="target"></p>
       </div>
       <button class="ghost" id="refresh" type="button">Refresh</button>
     </header>
 
+    <details id="optional">
+    <summary>Optional · Voice Assistant, API tokens and service restart</summary>
+    <p class="muted" id="summary">Expand to check the integration.</p>
     <section class="status-grid" id="statusGrid">
-      <article class="status-card"><span class="status-label">Home Assistant</span><b id="haState">—</b><small id="haDetail">checking</small></article>
+      <article class="status-card"><span class="status-label">Home Assistant API</span><b id="haState">—</b><small id="haDetail">checking</small></article>
       <article class="status-card"><span class="status-label">Voice Assistant</span><b id="voiceState">—</b><small id="voiceDetail">checking</small></article>
       <article class="status-card"><span class="status-label">Assist integration</span><b id="integrationState">—</b><small id="integrationDetail">checking</small></article>
     </section>
@@ -47,9 +50,10 @@
       <pre class="log" id="log" hidden></pre>
     </section>
 
-    <section class="card">
-      <div class="section-head"><h2>Dashboard proxy</h2><span class="muted">managed here</span></div>
-      <p class="hint">The module page opens Home Assistant on its own isolated app origin through Orqella's proxy. Save the proxy here; no config file editing or daemon restart is needed.</p>
+    </details>
+    <section class="card" id="dashboardProxy">
+      <div class="section-head"><h2>Dashboard proxy</h2></div>
+      <p class="hint">Check the address here, then open the Home Assistant page and sign in there. Voice Assistant and API tokens are optional. Saving this proxy does not restart Home Assistant.</p>
       <label class="field-label" for="proxyUrl">
         Home Assistant URL for the dashboard
         <input class="field" id="proxyUrl" type="url" placeholder="http://127.0.0.1:8123" autocomplete="off" spellcheck="false">
